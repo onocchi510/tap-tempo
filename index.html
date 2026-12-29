@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タップテンポ測定</title>
+<meta name="description" content="曲に合わせてタップするとテンポ(BPM)がわかる日本語のツール。タップテンポ、BPMカウンター。画面のタップかスペースキーで測り、速度標語の目安を表示し、数字を入力してもメトロノームで鳴らして確かめ、曲名をつけて記録できる。黄色(ダークモードでは暗い赤)の地に赤いメトロノームの絵。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6bd27,#2c0e15);--ink:light-dark(#2a0f14,#ffe7ad);--red:light-dark(#a51c30,#7d1525);--cream:#fff4d6;--paper:light-dark(#fffaf0,#1c090e);--line:light-dark(#2a0f1433,#ffe7ad33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:20px}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
+.band{padding:20px max(5vw,16px)}.in{max-width:900px;margin:auto}
+.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--bg)}header.band{padding-bottom:0}
+#pad{display:block;width:100%;border:0;background:var(--bg);text-align:left;padding:8px max(5vw,16px) 20px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad:active{background:color-mix(in srgb,var(--bg) 90%,var(--ink))}
+#pad .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px}
+#pad svg{display:block;width:100%;height:min(54vh,430px);min-height:260px;pointer-events:none}
+#bpm{display:block;font-size:clamp(104px,25vw,230px);line-height:.85}
+.unit{display:block;font-weight:700;white-space:nowrap;font-size:clamp(13px,4.2vw,18px);margin-top:10px}
+#term{display:block;font-weight:700;font-size:clamp(20px,3.6vw,30px);line-height:1.25;margin-top:12px}
+#sub{display:block;margin-top:8px;font-size:15px;min-height:3.1em}
+#rod{transform-origin:100px 205px;transform:rotate(0deg);transition:transform .3s ease-in-out}
+</style>
+<header class="band"><div class="in"><h1>タップテンポ測定</h1></div></header>
+<button id="pad" type="button" aria-label="拍に合わせてタップ"><span class="in">
+<span><span id="bpm" class="num">– –</span><span class="unit">BPM(1分間の拍数)</span><span id="term">拍に合わせてタップ</span><span id="sub">数字やメトロノームのまわり、どこを押してもOK。パソコンはスペースキーでも測れます。</span></span>
+<svg viewBox="0 0 200 262" aria-hidden="true">
+<ellipse cx="104" cy="250" rx="94" ry="9" fill="#2a0f14" opacity=".25"/>
+<path d="M76 12Q100 2 124 12L174 236H26Z" fill="#a51c30"/><path d="M124 12L174 236H150L112 8Q120 9 124 12Z" fill="#7a1022"/><path d="M76 12L26 236H31L80 11Z" fill="#d9485a"/>
+<path d="M83 28H117L146 200H54Z" fill="#fff4d6"/><g id="scale" fill="#2a0f14" stroke="none" font-size="9" font-family="Barlow Condensed,Arial Narrow,sans-serif"></g>
+<g id="rod"><path d="M100 205V10" stroke="#86705f" stroke-width="3.4" stroke-linecap="round"/><g id="wt"><path d="M88 -8H112L107 10H93Z" fill="#d79a13"/><path d="M104 -8H112L107 10H102Z" fill="#9c6a06"/></g></g>
+<path d="M54 200H146L152 236H48Z" fill="#8c1528"/><circle cx="100" cy="207" r="7" fill="#d79a13"/>
+<path d="M18 236H182V250H18Z" fill="#5c0b19"/></svg>
+</span></button>
+
+<style>
+#ctl{background:var(--red);color:var(--cream)}
+#ctl .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ctl button{min-height:50px;border:0;border-radius:6px;background:#ffffff22;font-weight:700;padding:6px}
+#ctl button.main{grid-column:span 2;background:var(--cream);color:#2a0f14}
+#ctl button:disabled{opacity:.5;cursor:default}
+#numl{grid-column:span 2;display:flex;align-items:center;gap:10px;font-weight:700;line-height:1.25}#numl span{flex:1}
+#num{flex:0 1 96px;width:96px;height:50px;border:2px solid var(--cream);border-radius:6px;background:#0003;color:inherit;text-align:center;font-size:30px;padding:0}#num::placeholder{color:inherit;opacity:.45}
+#msg:empty{display:none}#ctl p{grid-column:1/-1;font-size:14px}
+</style>
+<section id="ctl" class="band"><div class="in">
+<label id="numl" for="num"><span>テンポを入力</span><input id="num" class="num" type="text" inputmode="numeric" enterkeyhint="go" maxlength="5" placeholder="120" autocomplete="off"></label><button id="play" class="main" type="button">この速さで鳴らす</button>
+<button id="minus" type="button" aria-label="1下げる">−1</button><button id="plus" type="button" aria-label="1上げる">+1</button><button id="half" type="button">半分</button><button id="dbl" type="button">2倍</button>
+<button id="save" class="main" type="button">記録する</button><button id="reset" type="button" style="grid-column:span 2">最初から測り直す</button>
+<p id="msg" role="status" style="font-weight:700"></p><p>テンポは20〜400の数字で入力できます。鳴らしている間も変えられます。</p><p>2分音符や8分音符で数えたときは「2倍」「半分」で直せます。音が出ないスマホは、消音モードと音量を確かめてください。</p>
+</div></section>
+
+<style>
+#list{list-style:none;margin:12px 0 0;padding:0}
+#list li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+#list .num{font-size:36px;line-height:1}
+#list input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:transparent;padding:0 10px}
+#list button{min-height:44px;border:1px solid var(--line);border-radius:6px;background:transparent;padding:0 12px}
+</style>
+<section class="band"><div class="in"><h2>記録したテンポ</h2><p id="empty">「記録する」を押すと、ここに残ります。曲名も書けます。</p><ul id="list"></ul>
+<p id="note" role="status" style="font-size:14px;margin-top:12px">記録はこの端末のブラウザーにだけ保存されます。</p></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='taptempo-log';
+const terms=[[40,'Grave','グラーヴェ・重々しく'],[60,'Largo','ラルゴ・幅広くゆるやかに'],[66,'Larghetto','ラルゲット・ラルゴよりやや速く'],[76,'Adagio','アダージョ・ゆるやかに'],[108,'Andante','アンダンテ・歩くような速さで'],[120,'Moderato','モデラート・中ぐらいの速さで'],[168,'Allegro','アレグロ・速く'],[200,'Presto','プレスト・急速に'],[1e9,'Prestissimo','プレスティッシモ・きわめて速く']];
+let taps=[],bpm=null,side=1,ctx=null,timer=null,next=0,visuals=[],log=[];
+const wy=b=>45+Math.log(Math.min(208,Math.max(40,b))/40)/Math.log(5.2)*115;
+$('scale').innerHTML=[40,60,80,108,144,208].map(b=>{const y=wy(b);return `<path d="M92 ${y-.5}h10v1h-10z"/><text x="105" y="${y+3}">${b}</text>`}).join('');
+const clamp=b=>Math.min(400,Math.max(20,b));
+const swing=ms=>{side=-side;$('rod').style.transitionDuration=Math.min(ms,1200)+'ms';$('rod').style.transform=`rotate(${side*20}deg)`};
+function show(sub){
+  const n=bpm&&Math.round(bpm);
+  $('bpm').textContent=n||'– –';
+  const t=n&&terms.find(t=>n<t[0]);
+  $('term').textContent=t?t[1]:'拍に合わせてタップ';
+  $('sub').textContent=n?`${t[2]}(目安)。${sub||''}`:(sub||'数字やメトロノームのまわり、どこを押してもOK。パソコンはスペースキーでも測れます。');
+  $('wt').setAttribute('transform',`translate(0 ${wy(n||80)})`);
+  $('num').value=n||'';
+  for(const i of['save','minus','plus','half','dbl'])$(i).disabled=!n;
+}
+// 直近のタップ時刻に直線を当てはめ、1拍の長さを求める
+function beat(a){
+  const n=a.length,mx=(n-1)/2,my=a.reduce((s,v)=>s+v-a[0],0)/n;let u=0,d=0;
+  a.forEach((v,i)=>{u+=(i-mx)*(v-a[0]-my);d+=(i-mx)**2});return u/d;
+}
+function tap(t){
+  if(document.activeElement===$('num')){commit();$('num').blur()}
+  stop();
+  const last=taps[taps.length-1];
+  if(last!==undefined){
+    const gap=t-last;
+    if(gap<120)return;
+    if(gap>3000)taps=[];
+    else if(taps.length>1&&Math.abs(gap/beat(taps)-1)>.3)taps=[last];
+  }
+  taps.push(t);if(taps.length>16)taps.shift();
+  if(taps.length<2){swing(400);if(bpm)show('新しく測ります。続けてタップ。');else show('1回目。そのまま続けてタップ。');return}
+  const ms=beat(taps);bpm=clamp(60000/ms);swing(ms);
+  show(`実測 ${bpm.toFixed(1)}、${taps.length<5?'続けるほど正確になります':'直近'+taps.length+'回の平均'}。`);
+}
+// 入力欄の数字をテンポに反映する。使えるテンポがあれば true
+function commit(){
+  const raw=$('num').value.normalize('NFKC').trim(),v=raw&&Math.round(Number(raw));
+  if(raw&&v>=20&&v<=400){if(!bpm||v!==Math.round(bpm))set(v);else $('num').value=v;return true}
+  $('num').value=bpm?Math.round(bpm):'';
+  if(raw){$('sub').textContent=$('msg').textContent='テンポは20〜400の数字で入力してください。';return false}
+  return !!bpm;
+}
+function set(b){bpm=clamp(b);taps=[];$('msg').textContent='';show()}
+function click(at){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=1100;
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.6,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+.06);
+  o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.07);
+}
+function run(){
+  if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;
+  while(next<ctx.currentTime+.15){const d=60/Math.round(bpm);click(next);visuals.push(setTimeout(swing,Math.max(0,(next-ctx.currentTime)*1000),d*1000));next+=d}
+  visuals=visuals.slice(-8);
+}
+function stop(){if(!timer)return;clearInterval(timer);timer=null;visuals.forEach(clearTimeout);visuals=[];$('play').textContent='この速さで鳴らす'}
+async function play(){
+  if(timer)return stop();
+  if(!commit()){$('msg').textContent='先に20〜400の数字を入力するか、タップで測ってください。';$('num').focus();return}
+  $('msg').textContent='';
+  try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){$('sub').textContent='このブラウザーでは音を鳴らせませんでした。';return}
+  if(timer)return;
+  taps=[];next=ctx.currentTime+.08;timer=setInterval(run,30);run();$('play').textContent='止める';
+}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){$('note').textContent='このブラウザーでは保存できないため、ページを閉じると記録は消えます。'}}
+function draw(){
+  $('empty').hidden=log.length>0;$('list').replaceChildren(...log.map(r=>{
+    const li=document.createElement('li'),n=document.createElement('span'),i=document.createElement('input'),u=document.createElement('button'),d=document.createElement('button');
+    n.className='num';n.textContent=r.bpm;i.id='name-'+r.id;i.value=r.name;i.placeholder='曲名・メモ';i.maxLength=80;i.setAttribute('aria-label',r.bpm+' BPMの曲名');
+    i.oninput=()=>{r.name=i.value;store()};
+    u.type=d.type='button';u.textContent='呼出';u.onclick=()=>{set(r.bpm);scrollTo({top:0,behavior:'smooth'})};
+    d.textContent='削除';d.onclick=()=>{log=log.filter(x=>x!==r);store();draw()};
+    li.append(n,i,u,d);return li}));
+}
+const pad=$('pad');
+pad.addEventListener('pointerdown',e=>{if(e.button===0)tap(performance.now())});
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+pad.addEventListener('click',e=>{if(e.detail===0)tap(performance.now())});
+const isKey=e=>(e.code==='Space'||e.key==='Enter')&&(e.target===pad||!e.target.closest?.('button,input'));
+addEventListener('keydown',e=>{if(!isKey(e))return;e.preventDefault();if(!e.repeat)tap(performance.now())});
+addEventListener('keyup',e=>{if(isKey(e))e.preventDefault()});
+// マウスやタップで押したあとは、スペースキーを測定に戻す
+$('ctl').addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+$('play').onclick=play;$('num').onchange=commit;$('num').onfocus=()=>$('num').select();
+$('num').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();if(commit()){$('num').blur();if(!timer)play()}};
+$('minus').onclick=()=>set(Math.round(bpm)-1);$('plus').onclick=()=>set(Math.round(bpm)+1);
+$('half').onclick=()=>set(bpm/2);$('dbl').onclick=()=>set(bpm*2);
+$('reset').onclick=()=>{stop();taps=[];bpm=null;$('rod').style.transform='rotate(0deg)';show()};
+$('save').onclick=()=>{log.unshift({id:Date.now(),bpm:Math.round(bpm),name:''});store();draw()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))log=a}catch(e){}
+draw();show();
+window.claude?.hot?.snapshot?.(()=>({bpm}));
+window.claude?.hot?.ready?.(d=>{if(d?.bpm&&!bpm)set(d.bpm)});
+}
+</script></body></html>
