@@ -3,7 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>タップテンポ測定</title>
 <meta name="description" content="曲に合わせてタップするとテンポ(BPM)がわかる日本語のツール。タップテンポ、BPMカウンター。画面のタップかスペースキーで測り、速度標語の目安を表示し、数字を入力してもメトロノームで鳴らして確かめ、曲名をつけて記録できる。黄色(ダークモードでは暗い赤)の地に赤いメトロノームの絵。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="タップテンポ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#a51c30">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6bd27,#2c0e15);--ink:light-dark(#2a0f14,#ffe7ad);--red:light-dark(#a51c30,#7d1525);--cream:#fff4d6;--paper:light-dark(#fffaf0,#1c090e);--line:light-dark(#2a0f1433,#ffe7ad33)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -68,6 +70,14 @@ header{background:var(--bg)}header.band{padding-bottom:0}
 </style>
 <section class="band"><div class="in"><h2>記録したテンポ</h2><p id="empty">「記録する」を押すと、ここに残ります。曲名も書けます。</p><ul id="list"></ul>
 <p id="note" role="status" style="font-size:14px;margin-top:12px">記録はこの端末のブラウザーにだけ保存されます。</p></div></section>
+<style>
+#app{background:var(--bg)}#app p+p{margin-top:8px}#off{font-weight:700}
+#add{min-height:48px;margin-top:12px;border:0;border-radius:6px;background:#a51c30;color:#fff4d6;font-weight:700;padding:0 18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#2a0f14;color:#fff4d6;border:1px solid #fff4d6;border-radius:6px;padding:12px 18px;font-weight:700}
+[hidden]{display:none!important}
+</style>
+<section id="app" class="band"><div class="in"><p id="off" role="status">オフラインで使う準備をしています。</p><p id="home" hidden></p><button id="add" type="button" hidden>ホーム画面に追加</button></div></section>
+<div id="toast" hidden>オフラインでも使えるようになりました</div>
 
 <script>
 {
@@ -166,5 +176,33 @@ try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))log=a}catc
 draw();show();
 window.claude?.hot?.snapshot?.(()=>({bpm}));
 window.claude?.hot?.ready?.(d=>{if(d?.bpm&&!bpm)set(d.bpm)});
+}
+</script><script>
+{
+const $=i=>document.getElementById(i),ua=navigator.userAgent;
+const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let ask=null,ok=false;
+// 端末に合わせた「ホーム画面に追加」の案内。追加したアイコンから開いたときは出さない
+function guide(){
+  $('home').hidden=app||!(ios||and);$('add').hidden=app||!ask;$('add').textContent=and?'ホーム画面に追加':'アプリとして追加';
+  $('home').textContent='ホーム画面に追加すると、アプリのようにすぐ開けます。'+(ios?'共有ボタン(四角から上向きの矢印)を押し、「ホーム画面に追加」を選んでください。追加したら、電波のある場所で、そのアイコンから一度開いておいてください。':'右上の「⋮」を押し、「ホーム画面に追加」を選んでください。');
+}
+guide();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;guide()});
+addEventListener('appinstalled',()=>{ask=null;$('add').hidden=$('home').hidden=true});
+$('add').onclick=async()=>{const a=ask;ask=null;$('add').hidden=true;try{await a.prompt()}catch(e){}};
+function done(){
+  if(ok)return;ok=true;$('off').textContent=app?'オフラインでも使えます。次からは、電波がなくてもこのアイコンから開けます。':'オフラインでも使えます。次からは、電波がなくても同じURLで開けます。';
+  let seen=0;try{seen=localStorage.getItem('taptempo-off');localStorage.setItem('taptempo-off',1)}catch(e){}
+  if(!seen){$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,5000)}
+}
+const fail=()=>{if(!ok)$('off').textContent='オフラインの準備ができませんでした。電波のある場所で開き直してください。'};
+if(!('serviceWorker'in navigator))$('off').textContent='この開き方では、オフラインで使えません。iPhoneはSafari、AndroidはChromeでURLを開いてください。';
+else{
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='taptempo-ready')done();if(e.data==='taptempo-fail')fail()});
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>r.active.postMessage('taptempo-check')).catch(fail);
+  navigator.storage?.persist?.().catch(()=>{});
+}
 }
 </script></body></html>
