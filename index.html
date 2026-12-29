@@ -2,13 +2,12 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>タップテンポ測定</title>
-<meta name="description" content="曲に合わせてタップするとテンポ(BPM)がわかる日本語のツール。タップテンポ、BPMカウンター。画面のタップかスペースキーで測り、速度標語の目安を表示し、数字を入力してもメトロノームで鳴らして確かめ、曲名をつけて記録できる。黄色(ダークモードでは暗い赤)の地に赤いメトロノームの絵。">
+<meta name="description" content="曲に合わせてタップするとテンポ(BPM)がわかる日本語のツール。タップテンポ、BPMカウンター。画面のタップかスペースキーで測り、速度標語の目安を表示し、数字を入力してもメトロノームで鳴らして確かめ、曲名をつけて記録できる。黄色の地に赤いメトロノームの絵。">
 <link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-title" content="タップテンポ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#a51c30">
+<meta name="apple-mobile-web-app-title" content="タップテンポ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f6bd27">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6bd27,#2c0e15);--ink:light-dark(#2a0f14,#ffe7ad);--red:light-dark(#a51c30,#7d1525);--cream:#fff4d6;--paper:light-dark(#fffaf0,#1c090e);--line:light-dark(#2a0f1433,#ffe7ad33)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f6bd27;--ink:#2a0f14;--red:#a51c30;--cream:#fff4d6;--paper:#fffaf0;--line:#2a0f1433}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
 h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:20px}
@@ -197,12 +196,16 @@ function done(){
   let seen=0;try{seen=localStorage.getItem('taptempo-off');localStorage.setItem('taptempo-off',1)}catch(e){}
   if(!seen){$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,5000)}
 }
-const fail=()=>{if(!ok)$('off').textContent='オフラインの準備ができませんでした。電波のある場所で開き直してください。'};
-if(!('serviceWorker'in navigator))$('off').textContent='この開き方では、オフラインで使えません。iPhoneはSafari、AndroidはChromeでURLを開いてください。';
-else{
+// ファイルを直接開いたときや、sw.jsのない場所に置いたとき
+function solo(){ask=null;$('home').hidden=$('add').hidden=true;$('off').textContent='このファイルは、インターネットにつながらなくても使えます。'}
+const NG=()=>$('off').textContent='オフラインの準備ができませんでした。電波のある場所で開き直してください。';
+const fail=()=>{if(!ok)fetch('sw.js',{cache:'no-store'}).then(q=>q.ok&&/javascript/.test(q.headers.get('content-type'))?NG():solo(),solo)};
+if(!/^https?:$/.test(location.protocol))solo();
+else if(!('serviceWorker'in navigator))$('off').textContent='この開き方では、オフラインで使えません。iPhoneはSafari、AndroidはChromeでURLを開いてください。';
+else try{
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='taptempo-ready')done();if(e.data==='taptempo-fail')fail()});
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>r.active.postMessage('taptempo-check')).catch(fail);
   navigator.storage?.persist?.().catch(()=>{});
-}
+}catch(e){solo()}
 }
 </script></body></html>
